@@ -1,0 +1,2872 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>심야 편의점 진상 손님</title>
+    <meta
+      name="description"
+      content="서류의 모순을 찾아 승인·거절하고 시급을 올리는 심야 편의점 알바 추리 웹 게임"
+    />
+    <meta property="og:title" content="심야 편의점 진상 손님" />
+    <meta
+      property="og:description"
+      content="서류의 모순을 찾아 승인·거절하고 시급을 올리는 심야 편의점 알바 추리 웹 게임"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #0f172a;
+        --bg-surface: #1e293b;
+        --bg-surface-alt: #273449;
+        --bg-dark-card: #0b1120;
+        --border-subtle: rgba(148, 163, 184, 0.22);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --paper-bg: #fffdf7;
+        --paper-border: #cbd5e1;
+        --paper-ink: #0f172a;
+        --paper-muted: #475569;
+        --approve-bg: #059669;
+        --approve-hover: #047857;
+        --approve-soft: rgba(16, 185, 129, 0.14);
+        --approve-text: #34d399;
+        --reject-bg: #dc2626;
+        --reject-hover: #b91c1c;
+        --reject-soft: rgba(239, 68, 68, 0.14);
+        --reject-text: #f87171;
+        --amber-text: #fbbf24;
+        --amber-soft: rgba(245, 158, 11, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-canvas);
+        color: var(--text-main);
+        font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+      }
+
+      button:focus-visible,
+      [role="button"]:focus-visible {
+        outline: 2px solid var(--amber-text);
+        outline-offset: 2px;
+      }
+
+      /* ② 화면 테두리 빛 오버레이 */
+      .edge-glow {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 90;
+        opacity: 0;
+        transition: opacity 0.48s ease-out;
+      }
+
+      .edge-glow.glow-correct {
+        opacity: 1;
+        border: 3px solid rgba(52, 211, 153, 0.88);
+        box-shadow: inset 0 0 48px 10px rgba(16, 185, 129, 0.52);
+      }
+
+      .edge-glow.glow-wrong {
+        opacity: 1;
+        border: 3px solid rgba(248, 113, 113, 0.92);
+        box-shadow: inset 0 0 52px 12px rgba(239, 68, 68, 0.56);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .edge-glow {
+          transition: none;
+        }
+      }
+
+      /* ③ 노트북 한 화면(스크롤 없음) 쉘 */
+      .app-shell {
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Top Header Bar */
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 24px;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-subtle);
+        flex-shrink: 0;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .hud-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .hud-meta strong {
+        color: var(--text-main);
+        font-weight: 600;
+      }
+
+      .hud-day {
+        color: var(--amber-text);
+        font-weight: 700;
+      }
+
+      .hud-pay {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 13.5px;
+      }
+
+      .pay-item {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+      }
+
+      .pay-label {
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+
+      .pay-value {
+        font-weight: 700;
+        font-size: 14.5px;
+      }
+
+      .pay-wage {
+        color: var(--amber-text);
+      }
+
+      .pay-fine {
+        color: var(--reject-text);
+      }
+
+      .btn-ghost {
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: transparent;
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-size: 12.5px;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .btn-ghost:hover {
+        background-color: var(--bg-surface-alt);
+        color: var(--text-main);
+      }
+
+      .btn-ghost[aria-pressed="true"] {
+        color: var(--reject-text);
+        border-color: rgba(248, 113, 113, 0.4);
+      }
+
+      /* Today's Work Rules + Timer Bar */
+      .rules-bar {
+        background-color: rgba(30, 41, 59, 0.72);
+        border-bottom: 1px solid var(--border-subtle);
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      .rules-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 8px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .rules-content {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 14px;
+        font-size: 12.5px;
+        color: #cbd5e1;
+      }
+
+      .rules-title {
+        font-weight: 700;
+        color: var(--amber-text);
+        white-space: nowrap;
+      }
+
+      .rule-item.is-new {
+        color: #fde68a;
+        font-weight: 600;
+      }
+
+      .sep {
+        color: #475569;
+      }
+
+      .timer-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        white-space: nowrap;
+        background-color: var(--bg-dark-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 5px 11px;
+      }
+
+      .timer-label {
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+
+      .timer-seconds {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--amber-text);
+      }
+
+      .timer-seconds.urgent {
+        color: var(--reject-text);
+      }
+
+      .timer-track {
+        height: 3px;
+        width: 100%;
+        background-color: rgba(148, 163, 184, 0.14);
+        overflow: hidden;
+      }
+
+      .timer-fill {
+        height: 100%;
+        width: 100%;
+        background-color: var(--amber-text);
+        transform-origin: left center;
+        transition: transform 0.25s linear, background-color 0.2s ease;
+      }
+
+      .timer-fill.urgent {
+        background-color: var(--reject-text);
+      }
+
+      /* Main Workspace (No-scroll Laptop Fit) */
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 14px 24px 16px;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      .panel {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 14px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border-subtle);
+        flex-shrink: 0;
+      }
+
+      .panel-kicker {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .panel-title {
+        margin: 1px 0 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .meta-inline {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      /* Customer Column + Asset Slot */
+      .customer-top-grid {
+        display: grid;
+        grid-template-columns: 108px 1fr;
+        gap: 12px;
+        align-items: stretch;
+        flex-shrink: 0;
+      }
+
+      .asset-card {
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: var(--bg-dark-card);
+        border: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 108px;
+        position: relative;
+      }
+
+      .asset-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .dark-fallback {
+        width: 100%;
+        height: 100%;
+        padding: 10px;
+        background-color: var(--bg-dark-card);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 4px;
+      }
+
+      .dark-fallback-initial {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--amber-text);
+        line-height: 1.1;
+      }
+
+      .dark-fallback-caption {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .customer-profile-info {
+        background-color: var(--bg-surface-alt);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .customer-name {
+        margin: 0;
+        font-size: 16.5px;
+        font-weight: 700;
+      }
+
+      .customer-note {
+        margin: 0;
+        font-size: 13px;
+        color: #cbd5e1;
+      }
+
+      .speech-box {
+        background-color: #0f172a;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px 14px;
+        flex-shrink: 0;
+      }
+
+      .speech-label {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .speech-text {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--text-main);
+        line-height: 1.5;
+      }
+
+      .counter-goods {
+        margin-top: auto;
+        background-color: var(--bg-surface-alt);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+
+      .goods-title {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+
+      .goods-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 0;
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+        font-size: 13px;
+      }
+
+      .goods-row:first-of-type {
+        border-top: none;
+        padding-top: 0;
+      }
+
+      .goods-name {
+        font-weight: 600;
+        color: var(--text-main);
+      }
+
+      .goods-detail {
+        color: #cbd5e1;
+        font-size: 12.5px;
+      }
+
+      /* Document Inspection Column */
+      .doc-stage {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .doc-card {
+        background-color: var(--paper-bg);
+        color: var(--paper-ink);
+        border: 1px solid var(--paper-border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+        cursor: zoom-in;
+        transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease;
+      }
+
+      .doc-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.32);
+      }
+
+      .doc-card.type-id {
+        background: linear-gradient(155deg, #f8fafc 0%, #e2e8f0 100%);
+        border: 1px solid #94a3b8;
+      }
+
+      .doc-card.type-coupon {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+      }
+
+      .doc-card.type-receipt {
+        background: #fffdf7;
+        border: 1px solid #d6d3d1;
+        border-bottom: 3px dashed #94a3b8;
+        font-family: "JetBrains Mono", "Noto Sans KR", monospace;
+      }
+
+      .doc-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 8px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.14);
+      }
+
+      .doc-heading {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--paper-ink);
+      }
+
+      .doc-sub {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--paper-muted);
+      }
+
+      .doc-zoom-hint {
+        margin-top: 8px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(15, 23, 42, 0.1);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--paper-muted);
+        text-align: right;
+      }
+
+      .doc-custom-media {
+        margin-bottom: 10px;
+        border-radius: 6px;
+        overflow: hidden;
+        background-color: var(--bg-dark-card);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        min-height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .doc-custom-media img {
+        width: 100%;
+        height: 86px;
+        object-fit: cover;
+        display: block;
+      }
+
+      .id-layout {
+        display: grid;
+        grid-template-columns: 78px 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+
+      .id-photo-box {
+        width: 78px;
+        height: 94px;
+        background-color: var(--bg-dark-card);
+        border: 1px solid #475569;
+        border-radius: 6px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: #cbd5e1;
+      }
+
+      .id-photo-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .doc-fields {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        gap: 4px 10px;
+        font-size: 13px;
+      }
+
+      .doc-key {
+        color: var(--paper-muted);
+        font-weight: 500;
+      }
+
+      .doc-val {
+        color: var(--paper-ink);
+        font-weight: 700;
+      }
+
+      .coupon-banner {
+        background-color: #0f172a;
+        color: #f8fafc;
+        border-radius: 6px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+      }
+
+      .coupon-benefit {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0 0 1px;
+      }
+
+      .coupon-scope {
+        font-size: 12px;
+        color: #cbd5e1;
+        margin: 0;
+      }
+
+      .barcode-strip {
+        height: 18px;
+        margin-top: 8px;
+        border-radius: 4px;
+        background: repeating-linear-gradient(
+          90deg,
+          #0f172a 0px,
+          #0f172a 2px,
+          transparent 2px,
+          transparent 5px,
+          #0f172a 5px,
+          #0f172a 6px,
+          transparent 6px,
+          transparent 10px
+        );
+        opacity: 0.85;
+      }
+
+      .receipt-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12.5px;
+      }
+
+      .receipt-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .receipt-divider {
+        border: 0;
+        border-top: 1px dashed #94a3b8;
+        margin: 4px 0;
+      }
+
+      /* Decision Controls */
+      .action-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .btn-decision {
+        padding: 11px 16px;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+      }
+
+      .btn-decision:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      .btn-decision:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-approve {
+        background-color: var(--approve-bg);
+      }
+
+      .btn-approve:hover:not(:disabled) {
+        background-color: var(--approve-hover);
+      }
+
+      .btn-reject {
+        background-color: var(--reject-bg);
+      }
+
+      .btn-reject:hover:not(:disabled) {
+        background-color: var(--reject-hover);
+      }
+
+      .key-hint {
+        font-size: 11.5px;
+        font-weight: 500;
+        opacity: 0.85;
+      }
+
+      /* Verdict / Reason Feedback Box */
+      .verdict-box {
+        border-radius: 10px;
+        padding: 11px 14px;
+        border: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .verdict-box.correct {
+        background-color: var(--approve-soft);
+        border-color: rgba(52, 211, 153, 0.4);
+      }
+
+      .verdict-box.wrong {
+        background-color: var(--reject-soft);
+        border-color: rgba(248, 113, 113, 0.45);
+      }
+
+      .verdict-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .verdict-status {
+        font-size: 14.5px;
+        font-weight: 700;
+      }
+
+      .verdict-box.correct .verdict-status {
+        color: var(--approve-text);
+      }
+
+      .verdict-box.wrong .verdict-status {
+        color: var(--reject-text);
+      }
+
+      .verdict-delta {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--amber-text);
+      }
+
+      .verdict-footer {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .verdict-reason {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-main);
+        line-height: 1.45;
+        flex: 1;
+      }
+
+      .btn-next {
+        flex-shrink: 0;
+        padding: 8px 16px;
+        border-radius: 8px;
+        background-color: #f8fafc;
+        color: #0f172a;
+        font-size: 13.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, transform 0.12s ease;
+      }
+
+      .btn-next:hover {
+        background-color: #e2e8f0;
+      }
+
+      .btn-next:active {
+        transform: scale(0.98);
+      }
+
+      /* Document Zoom Modal */
+      .zoom-backdrop {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(2, 6, 23, 0.82);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 100;
+      }
+
+      .zoom-dialog {
+        width: 100%;
+        max-width: 720px;
+        max-height: 92vh;
+        overflow-y: auto;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+
+      .zoom-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .zoom-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      .zoom-meta {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .doc-card.doc-zoomed {
+        cursor: default;
+        padding: 24px 28px;
+      }
+
+      .doc-card.doc-zoomed:hover {
+        transform: none;
+      }
+
+      .doc-card.doc-zoomed .doc-heading {
+        font-size: 19px;
+      }
+
+      .doc-card.doc-zoomed .doc-fields {
+        font-size: 15.5px;
+        grid-template-columns: 126px 1fr;
+        gap: 10px 14px;
+      }
+
+      .doc-card.doc-zoomed .id-layout {
+        grid-template-columns: 128px 1fr;
+        gap: 22px;
+      }
+
+      .doc-card.doc-zoomed .id-photo-box {
+        width: 128px;
+        height: 156px;
+        font-size: 13px;
+      }
+
+      .doc-card.doc-zoomed .coupon-benefit {
+        font-size: 20px;
+      }
+
+      .doc-card.doc-zoomed .receipt-lines {
+        font-size: 15px;
+        gap: 8px;
+      }
+
+      .doc-card.doc-zoomed .doc-custom-media img {
+        height: auto;
+        max-height: 240px;
+      }
+
+      /* Summary / Day Settlement Screen (Fits 100vh on Laptop) */
+      .summary-wrap {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 16px 24px 20px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .summary-card {
+        flex: 1;
+        min-height: 0;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .summary-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        flex-shrink: 0;
+      }
+
+      .summary-title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .summary-sub {
+        margin: 3px 0 0;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+
+      .summary-day-breakdown {
+        font-size: 13px;
+        color: var(--amber-text);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .kpi-cell {
+        background-color: var(--bg-surface-alt);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+
+      .kpi-label {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .kpi-value {
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .next-rule-banner {
+        background-color: var(--amber-soft);
+        border: 1px solid rgba(251, 191, 36, 0.38);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 13.5px;
+        color: #fef3c7;
+        flex-shrink: 0;
+      }
+
+      .next-rule-banner strong {
+        color: var(--amber-text);
+      }
+
+      .history-table-wrap {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+      }
+
+      .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      .history-table th,
+      .history-table td {
+        padding: 8px 12px;
+        text-align: left;
+        border-bottom: 1px solid var(--border-subtle);
+        vertical-align: top;
+      }
+
+      .history-table th {
+        position: sticky;
+        top: 0;
+        background-color: var(--bg-surface-alt);
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 12px;
+      }
+
+      .res-ok {
+        color: var(--approve-text);
+        font-weight: 700;
+      }
+
+      .res-fail {
+        color: var(--reject-text);
+        font-weight: 700;
+      }
+
+      .summary-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 4px;
+        flex-shrink: 0;
+      }
+
+      .btn-restart {
+        padding: 11px 22px;
+        border-radius: 8px;
+        background-color: var(--amber-text);
+        color: #0f172a;
+        font-size: 14.5px;
+        font-weight: 700;
+        transition: filter 0.15s ease, transform 0.12s ease;
+      }
+
+      .btn-restart:hover {
+        filter: brightness(0.95);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 920px) {
+        .app-shell {
+          height: auto;
+          min-height: 100vh;
+          overflow: visible;
+        }
+        .top-bar {
+          flex-wrap: wrap;
+          padding: 12px 16px;
+        }
+        .rules-inner {
+          flex-direction: column;
+          align-items: flex-start;
+          padding: 10px 16px;
+        }
+        .workspace {
+          grid-template-columns: 1fr;
+          padding: 14px 16px;
+        }
+        .panel {
+          overflow: visible;
+        }
+        .customer-top-grid {
+          grid-template-columns: 1fr;
+        }
+        .asset-card {
+          height: 120px;
+        }
+        .verdict-footer {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .summary-header {
+          flex-direction: column;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .id-layout,
+        .doc-card.doc-zoomed .id-layout {
+          grid-template-columns: 1fr;
+        }
+        .id-photo-box,
+        .doc-card.doc-zoomed .id-photo-box {
+          width: 100%;
+          height: 84px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ② 정답·오답 화면 테두리 빛 -->
+    <div class="edge-glow" id="edgeGlow" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <header class="top-bar">
+        <h1 class="brand-title">24시 심야편의점 카운터</h1>
+
+        <div class="hud-meta" id="hudMeta">
+          <span class="hud-day mono" id="hudDay">Day 1</span>
+          <span class="sep">·</span>
+          <span>날짜 <strong class="mono">2026-12-04</strong></span>
+          <span class="sep">·</span>
+          <span>시각 <strong class="mono" id="hudTime">02:15</strong></span>
+          <span class="sep">·</span>
+          <span>손님 <strong class="mono" id="hudProgress">1 / 3</strong></span>
+        </div>
+
+        <div class="hud-pay">
+          <div class="pay-item">
+            <span class="pay-label">현재 시급</span>
+            <span class="pay-value pay-wage mono" id="hudWage">10,030원</span>
+          </div>
+          <div class="pay-item">
+            <span class="pay-label">누적 벌금</span>
+            <span class="pay-value pay-fine mono" id="hudFine">0원</span>
+          </div>
+          <div class="pay-item">
+            <span class="pay-label">최고 시급</span>
+            <span class="pay-value mono" id="hudBest">10,030원</span>
+          </div>
+          <button type="button" class="btn-ghost" id="btnMute" aria-pressed="false">효과음 켜짐</button>
+          <button type="button" class="btn-ghost" id="btnTopReset">초기화</button>
+        </div>
+      </header>
+
+      <!-- ① 오늘의 근무 규칙(일차별 확장) + 손님 제한 시간 -->
+      <section class="rules-bar" aria-label="오늘의 근무 규칙 및 제한 시간">
+        <div class="rules-inner">
+          <div class="rules-content" id="rulesContent"></div>
+
+          <div class="timer-box" aria-live="polite">
+            <span class="timer-label">손님 제한 시간</span>
+            <span class="timer-seconds mono" id="timerText">25초</span>
+          </div>
+        </div>
+        <div class="timer-track" aria-hidden="true">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </section>
+
+      <!-- Play Screen -->
+      <main class="workspace" id="playView">
+        <section class="panel" aria-label="손님 응대 창구">
+          <div class="panel-header">
+            <div>
+              <div class="panel-kicker">손님 정보</div>
+              <h2 class="panel-title" id="customerHeading">1번 손님</h2>
+            </div>
+            <div class="meta-inline" id="customerCategory">응대 유형: 신분증 확인</div>
+          </div>
+
+          <div class="customer-top-grid">
+            <div class="asset-card" id="customerAssetSlot"></div>
+
+            <div class="customer-profile-info">
+              <h3 class="customer-name" id="customerName">박민수</h3>
+              <p class="customer-note" id="customerNote">인상착의 설명</p>
+            </div>
+          </div>
+
+          <div class="speech-box">
+            <div class="speech-label">손님 요청</div>
+            <p class="speech-text" id="customerSpeech">요청 대사</p>
+          </div>
+
+          <div class="counter-goods">
+            <div class="goods-title">계산대 위 품목</div>
+            <div id="goodsList"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="제출 서류 및 판정">
+          <div class="panel-header">
+            <div>
+              <div class="panel-kicker">제출 서류 대조</div>
+              <h2 class="panel-title" id="docTitle">주민등록증</h2>
+            </div>
+            <div class="meta-inline" id="docSubMeta">진위 및 기준 확인</div>
+          </div>
+
+          <div class="doc-stage">
+            <div
+              class="doc-card"
+              id="docCard"
+              role="button"
+              tabindex="0"
+              aria-label="서류 클릭하여 확대 보기"
+            ></div>
+
+            <div class="action-row" id="actionRow">
+              <button type="button" class="btn-decision btn-approve" id="btnApprove">
+                <span>승인</span>
+                <span class="key-hint">(A)</span>
+              </button>
+              <button type="button" class="btn-decision btn-reject" id="btnReject">
+                <span>거절</span>
+                <span class="key-hint">(D)</span>
+              </button>
+            </div>
+
+            <div class="verdict-box hidden" id="verdictBox" aria-live="polite">
+              <div class="verdict-head">
+                <span class="verdict-status" id="verdictStatus">정답</span>
+                <span class="verdict-delta mono" id="verdictDelta">+500원</span>
+              </div>
+              <div class="verdict-footer">
+                <p class="verdict-reason" id="verdictReason"></p>
+                <button type="button" class="btn-next" id="btnNext">다음 손님 (Enter)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 서류 확대 모달 -->
+      <div
+        class="zoom-backdrop hidden"
+        id="zoomModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="zoomTitle"
+      >
+        <div class="zoom-dialog">
+          <div class="zoom-header">
+            <h3 class="zoom-title" id="zoomTitle">서류 확대 보기</h3>
+            <div class="zoom-meta">
+              <span class="timer-label">남은 시간 <strong class="mono" id="zoomTimerText">25초</strong></span>
+              <button type="button" class="btn-ghost" id="btnCloseZoom">닫기 (ESC)</button>
+            </div>
+          </div>
+          <div id="zoomDocContainer"></div>
+        </div>
+      </div>
+
+      <!-- ① 일차 정산 / 최종 정산 화면 -->
+      <section class="summary-wrap hidden" id="summaryView" aria-label="근무 결과 정산">
+        <div class="summary-card">
+          <div class="summary-header">
+            <div>
+              <h2 class="summary-title" id="summaryTitle">Day 1 근무 정산 완료</h2>
+              <p class="summary-sub" id="summaryComment">
+                오늘 응대한 손님의 판정 결과와 시급 변동을 확인하세요.
+              </p>
+            </div>
+            <div class="summary-day-breakdown mono" id="summaryBreakdown"></div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-cell">
+              <div class="kpi-label">현재 시급 (시작 10,030원)</div>
+              <div class="kpi-value pay-wage mono" id="sumFinalWage">10,030원</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">누적 벌금</div>
+              <div class="kpi-value pay-fine mono" id="sumTotalFine">0원</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">예상 정산 수당 (시급 - 벌금)</div>
+              <div class="kpi-value mono" id="sumNetPay">10,030원</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label" id="sumAccuracyLabel">Day 1 정확도</div>
+              <div class="kpi-value mono" id="sumAccuracy">0 / 3 (0%)</div>
+            </div>
+          </div>
+
+          <div class="next-rule-banner hidden" id="nextRuleBanner"></div>
+
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>일차</th>
+                  <th>손님</th>
+                  <th>서류</th>
+                  <th>내 판정</th>
+                  <th>결과</th>
+                  <th>판정 이유</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="summary-actions">
+            <span class="pay-label" id="sumBestNotice"></span>
+            <button type="button" class="btn-restart" id="btnSummaryAction">Day 2 출근하기</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* =========================================================
+           상단 설정 (ASSETS)
+           - 아래 경로에 이미지 파일 경로 또는 URL을 입력하면 <img>로 표시됩니다.
+           - 비어 있거나("") 이미지를 불러오지 못하면 어두운 카드가 표시됩니다.
+           ========================================================= */
+        function svgToDataUri(svg) {
+          return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+        }
+
+        var ASSETS = {
+          customers: {
+            // 1. 박민수: 검은 후드티를 깊게 눌러쓰고 시선을 피하는 10대
+            1: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b132b"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs>' +
+                '<rect width="240" height="240" fill="url(#bg1)"/>' +
+                '<rect x="14" y="16" width="212" height="10" rx="5" fill="#38bdf8" opacity="0.25"/>' +
+                '<path d="M44 240 C48 168 74 148 120 148 C166 148 192 168 196 240 Z" fill="#111827"/>' +
+                '<path d="M62 126 C62 66 84 44 120 44 C156 44 178 66 178 126 C178 156 164 172 120 172 C76 172 62 156 62 126 Z" fill="#1f2937"/>' +
+                '<ellipse cx="120" cy="118" rx="40" ry="44" fill="#f1c29d"/>' +
+                '<path d="M74 96 C82 62 158 62 166 96 C148 82 92 82 74 96 Z" fill="#111827"/>' +
+                '<path d="M80 94 Q120 74 160 94 Q120 102 80 94 Z" fill="#0f172a" opacity="0.55"/>' +
+                '<circle cx="103" cy="119" r="3.5" fill="#0f172a"/><circle cx="137" cy="119" r="3.5" fill="#0f172a"/>' +
+                '<path d="M95 113 L111 116 M145 113 L129 116" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>' +
+                '<path d="M108 140 Q120 137 132 141" stroke="#9a5b3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+                '<path d="M106 168 L106 205 M134 168 L134 205" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>' +
+              '</svg>'
+            ),
+            // 2. 이서연: 단정한 코트 차림의 직장인
+            2: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<defs><linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#172554"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs>' +
+                '<rect width="240" height="240" fill="url(#bg2)"/>' +
+                '<path d="M42 240 C48 168 78 150 120 150 C162 150 192 168 198 240 Z" fill="#b48a64"/>' +
+                '<polygon points="98,154 120,210 142,154" fill="#f8fafc"/>' +
+                '<path d="M74 108 C74 58 92 44 120 44 C148 44 166 58 166 108 L170 156 C152 164 88 164 70 156 Z" fill="#292524"/>' +
+                '<ellipse cx="120" cy="110" rx="36" ry="42" fill="#f7d3b5"/>' +
+                '<path d="M84 96 C96 70 144 70 156 96 C140 82 100 82 84 96 Z" fill="#292524"/>' +
+                '<circle cx="105" cy="112" r="3.5" fill="#1e293b"/><circle cx="135" cy="112" r="3.5" fill="#1e293b"/>' +
+                '<path d="M108 132 Q120 140 132 132" stroke="#b91c1c" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+                '<rect x="150" y="178" width="38" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>' +
+                '<rect x="155" y="183" width="12" height="14" rx="2" fill="#38bdf8"/>' +
+              '</svg>'
+            ),
+            // 3. 김태호: 졸리고 피곤한 표정 + 어두운 휴대폰
+            3: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#111827"/>' +
+                '<path d="M40 240 C48 172 78 154 120 154 C162 154 192 172 200 240 Z" fill="#475569"/>' +
+                '<path d="M82 96 C82 60 100 48 120 48 C144 48 160 62 158 96 Z" fill="#1e293b"/>' +
+                '<ellipse cx="120" cy="112" rx="38" ry="43" fill="#ecc19c"/>' +
+                '<path d="M82 90 Q100 72 120 84 Q142 70 158 90 L156 72 Q120 52 84 72 Z" fill="#1e293b"/>' +
+                '<path d="M97 110 L112 110 M128 110 L143 110" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>' +
+                '<path d="M98 118 Q105 122 112 118 M128 118 Q135 122 142 118" stroke="#94a3b8" stroke-width="2" fill="none"/>' +
+                '<ellipse cx="120" cy="136" rx="7" ry="5" fill="#7c2d12"/>' +
+                '<rect x="148" y="156" width="36" height="58" rx="6" fill="#020617" stroke="#64748b" stroke-width="2"/>' +
+                '<rect x="153" y="164" width="26" height="40" rx="2" fill="#1e293b"/>' +
+              '</svg>'
+            ),
+            // 4. 정하은: 구겨진 영수증 들고 항의하는 표정
+            4: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#1f172a"/>' +
+                '<path d="M44 240 C50 170 80 152 120 152 C160 152 190 170 196 240 Z" fill="#3f6212"/>' +
+                '<path d="M74 114 C72 60 94 42 120 42 C146 42 168 60 166 114 L172 152 L68 152 Z" fill="#451a03"/>' +
+                '<ellipse cx="120" cy="112" rx="36" ry="41" fill="#f5cba7"/>' +
+                '<path d="M84 94 Q120 74 156 94 L156 76 Q120 56 84 76 Z" fill="#451a03"/>' +
+                '<path d="M96 102 L113 108 M144 102 L127 108" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>' +
+                '<circle cx="105" cy="113" r="3.5" fill="#0f172a"/><circle cx="135" cy="113" r="3.5" fill="#0f172a"/>' +
+                '<path d="M107 137 Q120 128 133 137" stroke="#991b1b" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+                '<polygon points="156,166 190,162 184,212 152,208" fill="#fef3c7" stroke="#94a3b8" stroke-width="1.5"/>' +
+                '<path d="M161 178 L182 176 M159 188 L180 186 M158 198 L175 196" stroke="#64748b" stroke-width="2"/>' +
+              '</svg>'
+            ),
+            // 5. 최준혁: 야간 작업복 차림의 성실한 손님
+            5: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#0f172a"/>' +
+                '<path d="M40 240 C48 168 78 150 120 150 C162 150 192 168 200 240 Z" fill="#1e3a8a"/>' +
+                '<rect x="58" y="184" width="124" height="10" fill="#eab308"/>' +
+                '<rect x="54" y="204" width="132" height="10" fill="#eab388"/>' +
+                '<ellipse cx="120" cy="114" rx="37" ry="42" fill="#e6b892"/>' +
+                '<path d="M80 86 C80 56 160 56 160 86 Z" fill="#334155"/>' +
+                '<rect x="74" y="82" width="94" height="10" rx="5" fill="#1e293b"/>' +
+                '<circle cx="105" cy="114" r="3.5" fill="#0f172a"/><circle cx="135" cy="114" r="3.5" fill="#0f172a"/>' +
+                '<path d="M107 134 Q120 144 133 134" stroke="#7c2d12" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+                '<rect x="150" y="156" width="38" height="60" rx="6" fill="#020617" stroke="#38bdf8" stroke-width="2"/>' +
+                '<rect x="155" y="164" width="28" height="44" rx="2" fill="#f8fafc"/>' +
+                '<rect x="159" y="172" width="20" height="8" fill="#10b981"/>' +
+              '</svg>'
+            ),
+            // 6. 오지훈: 큰 소리로 우기는 선글라스/가죽자켓 손님
+            6: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#2a1215"/>' +
+                '<path d="M40 240 C48 168 78 150 120 150 C162 150 192 168 200 240 Z" fill="#18181b"/>' +
+                '<polygon points="96,152 120,210 144,152" fill="#dc2626"/>' +
+                '<ellipse cx="120" cy="110" rx="38" ry="42" fill="#eab38f"/>' +
+                '<path d="M82 88 C86 52 154 52 158 88 L150 74 L90 74 Z" fill="#09090b"/>' +
+                '<rect x="88" y="100" width="28" height="16" rx="4" fill="#09090b"/>' +
+                '<rect x="124" y="100" width="28" height="16" rx="4" fill="#09090b"/>' +
+                '<line x1="116" y1="107" x2="124" y2="107" stroke="#09090b" stroke-width="3"/>' +
+                '<ellipse cx="120" cy="135" rx="12" ry="8" fill="#7f1d1d"/>' +
+                '<rect x="172" y="142" width="14" height="36" rx="7" fill="#eab38f"/>' +
+              '</svg>'
+            ),
+            // 7. 한유진: 안경 쓰고 공손히 문의하는 손님
+            7: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#0f292e"/>' +
+                '<path d="M44 240 C50 170 80 152 120 152 C160 152 190 170 196 240 Z" fill="#0d9488"/>' +
+                '<path d="M76 112 C76 58 94 42 120 42 C146 42 164 58 164 112 L168 150 L72 150 Z" fill="#1e293b"/>' +
+                '<ellipse cx="120" cy="112" rx="36" ry="41" fill="#f7d5b9"/>' +
+                '<path d="M84 94 Q120 74 156 94 L156 76 Q120 56 84 76 Z" fill="#1e293b"/>' +
+                '<circle cx="105" cy="112" r="11" fill="none" stroke="#334155" stroke-width="2.5"/>' +
+                '<circle cx="135" cy="112" r="11" fill="none" stroke="#334155" stroke-width="2.5"/>' +
+                '<line x1="116" y1="112" x2="124" y2="112" stroke="#334155" stroke-width="2.5"/>' +
+                '<circle cx="105" cy="112" r="3" fill="#0f172a"/><circle cx="135" cy="112" r="3" fill="#0f172a"/>' +
+                '<path d="M110 133 Q120 138 130 133" stroke="#9a3412" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+              '</svg>'
+            ),
+            // 8. 강도윤: 턱에 마스크 걸고 식은땀 흘리는 손님
+            8: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#1e1b2e"/>' +
+                '<path d="M42 240 C48 168 78 150 120 150 C162 150 192 168 198 240 Z" fill="#334155"/>' +
+                '<ellipse cx="120" cy="112" rx="37" ry="42" fill="#edd0b4"/>' +
+                '<path d="M80 86 C82 54 158 54 160 86 Z" fill="#0f172a"/>' +
+                '<rect x="74" y="82" width="96" height="9" rx="4" fill="#334155"/>' +
+                '<circle cx="104" cy="112" r="3.5" fill="#0f172a"/><circle cx="138" cy="112" r="3.5" fill="#0f172a"/>' +
+                '<path d="M96 103 L112 106 M144 103 L128 106" stroke="#1e293b" stroke-width="2.5"/>' +
+                '<path d="M108 131 Q120 136 132 130" stroke="#7c2d12" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+                '<path d="M88 136 Q120 152 152 136 L148 158 Q120 168 92 158 Z" fill="#f8fafc" stroke="#cbd5e1"/>' +
+                '<path d="M151 98 C155 104 155 112 150 114 C145 112 145 104 151 98 Z" fill="#38bdf8"/>' +
+              '</svg>'
+            ),
+            // 9. 서민지 (Day 2 신규 규칙): 사진첩 캡처 화면 내미는 손님
+            9: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#172033"/>' +
+                '<path d="M44 240 C50 170 80 152 120 152 C160 152 190 170 196 240 Z" fill="#7c3aed"/>' +
+                '<path d="M74 114 C74 58 94 42 120 42 C146 42 166 58 166 114 L172 156 L68 156 Z" fill="#1c1917"/>' +
+                '<ellipse cx="120" cy="112" rx="36" ry="41" fill="#f5d0b5"/>' +
+                '<path d="M84 94 Q120 72 156 94 L154 74 Q120 54 86 74 Z" fill="#1c1917"/>' +
+                '<circle cx="105" cy="112" r="3.5" fill="#0f172a"/><circle cx="135" cy="112" r="3.5" fill="#0f172a"/>' +
+                '<path d="M109 133 Q120 137 131 132" stroke="#9a3412" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+                '<rect x="148" y="156" width="38" height="60" rx="6" fill="#020617" stroke="#f59e0b" stroke-width="2"/>' +
+                '<rect x="153" y="164" width="28" height="44" rx="2" fill="#334155"/>' +
+                '<circle cx="167" cy="182" r="7" fill="#fbbf24"/>' +
+              '</svg>'
+            ),
+            // 10. 윤성호 (Day 3 신규 규칙): 큰 쇼핑백 들고 1만원 이상 환불 요구하는 손님
+            10: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">' +
+                '<rect width="240" height="240" fill="#1c1917"/>' +
+                '<path d="M40 240 C48 168 78 150 120 150 C162 150 192 168 200 240 Z" fill="#44403c"/>' +
+                '<ellipse cx="120" cy="112" rx="38" ry="42" fill="#e5b895"/>' +
+                '<path d="M82 94 C84 56 156 56 158 94 Q120 78 82 94 Z" fill="#292524"/>' +
+                '<circle cx="105" cy="113" r="3.5" fill="#0f172a"/><circle cx="135" cy="113" r="3.5" fill="#0f172a"/>' +
+                '<path d="M98 104 L112 106 M142 104 L128 106" stroke="#1c1917" stroke-width="2.5"/>' +
+                '<path d="M107 134 L133 134" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/>' +
+                '<rect x="148" y="166" width="44" height="58" rx="4" fill="#d97706" stroke="#fef3c7" stroke-width="1.5"/>' +
+                '<path d="M160 166 C160 152 180 152 180 166" stroke="#fef3c7" stroke-width="2.5" fill="none"/>' +
+              '</svg>'
+            )
+          },
+          documents: {
+            // 1. 캔맥주 4캔 + 컵라면 + 신분증 실루엣
+            1: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(56,36)">' +
+                  '<rect x="0" y="14" width="38" height="88" rx="6" fill="#f59e0b"/><rect x="0" y="34" width="38" height="24" fill="#fef3c7"/>' +
+                  '<rect x="44" y="14" width="38" height="88" rx="6" fill="#f59e0b"/><rect x="44" y="34" width="38" height="24" fill="#fef3c7"/>' +
+                  '<rect x="88" y="14" width="38" height="88" rx="6" fill="#d97706"/><rect x="88" y="34" width="38" height="24" fill="#fef3c7"/>' +
+                  '<rect x="132" y="14" width="38" height="88" rx="6" fill="#d97706"/><rect x="132" y="34" width="38" height="24" fill="#fef3c7"/>' +
+                  '<text x="85" y="12" fill="#94a3b8" font-size="12" font-family="sans-serif" text-anchor="middle">BEER 500ml x4</text>' +
+                '</g>' +
+                '<g transform="translate(272,54)">' +
+                  '<polygon points="6,18 82,18 72,84 16,84" fill="#dc2626"/>' +
+                  '<rect x="2" y="10" width="84" height="10" rx="3" fill="#f8fafc"/>' +
+                  '<rect x="20" y="36" width="48" height="22" rx="3" fill="#fef08a"/>' +
+                '</g>' +
+                '<g transform="translate(410,36)">' +
+                  '<rect width="174" height="104" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>' +
+                  '<rect x="14" y="24" width="44" height="56" rx="4" fill="#334155"/>' +
+                  '<rect x="70" y="26" width="86" height="10" rx="3" fill="#64748b"/>' +
+                  '<rect x="70" y="46" width="72" height="10" rx="3" fill="#94a3b8"/>' +
+                  '<rect x="70" y="66" width="58" height="10" rx="3" fill="#94a3b8"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 2. 레드와인 + 슬라이스 치즈 + 운전면허증
+            2: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(86,20)">' +
+                  '<rect x="20" y="0" width="18" height="32" rx="3" fill="#991b1b"/>' +
+                  '<path d="M12 48 C12 34 46 34 46 48 L48 118 L10 118 Z" fill="#450a0a" stroke="#7f1d1d" stroke-width="2"/>' +
+                  '<rect x="14" y="64" width="30" height="34" rx="2" fill="#fef3c7"/>' +
+                '</g>' +
+                '<g transform="translate(190,82)">' +
+                  '<polygon points="0,56 78,12 96,56" fill="#facc15"/>' +
+                  '<circle cx="46" cy="40" r="6" fill="#ca8a04"/><circle cx="68" cy="46" r="4" fill="#ca8a04"/>' +
+                '</g>' +
+                '<g transform="translate(382,36)">' +
+                  '<rect width="186" height="104" rx="10" fill="#f8fafc" stroke="#38bdf8" stroke-width="2"/>' +
+                  '<rect x="0" y="0" width="186" height="22" rx="8" fill="#0284c7"/>' +
+                  '<rect x="14" y="34" width="42" height="54" rx="4" fill="#1e293b"/>' +
+                  '<rect x="68" y="38" width="96" height="10" rx="3" fill="#334155"/>' +
+                  '<rect x="68" y="56" width="80" height="10" rx="3" fill="#94a3b8"/>' +
+                  '<rect x="68" y="74" width="90" height="10" rx="3" fill="#94a3b8"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 3. 아이스 아메리카노 + 스마트폰 쿠폰 바코드
+            3: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(120,24)">' +
+                  '<rect x="40" y="0" width="6" height="30" fill="#ef4444" transform="rotate(10 40 20)"/>' +
+                  '<ellipse cx="44" cy="28" rx="34" ry="8" fill="#cbd5e1"/>' +
+                  '<polygon points="12,30 76,30 66,114 22,114" fill="#78350f" stroke="#e2e8f0" stroke-width="2"/>' +
+                  '<rect x="26" y="42" width="16" height="16" rx="3" fill="#bae6fd" opacity="0.7"/>' +
+                  '<rect x="46" y="48" width="14" height="14" rx="3" fill="#bae6fd" opacity="0.7"/>' +
+                '</g>' +
+                '<g transform="translate(320,26)">' +
+                  '<rect width="200" height="114" rx="12" fill="#1e293b" stroke="#64748b" stroke-width="2"/>' +
+                  '<rect x="14" y="14" width="172" height="86" rx="6" fill="#020617"/>' +
+                  '<rect x="28" y="26" width="144" height="14" rx="3" fill="#334155"/>' +
+                  '<rect x="28" y="52" width="144" height="32" rx="4" fill="#f8fafc"/>' +
+                  '<path d="M40 58 V78 M46 58 V78 M54 58 V78 M64 58 V78 M72 58 V78 M86 58 V78 M94 58 V78 M106 58 V78 M116 58 V78 M128 58 V78 M140 58 V78 M152 58 V78" stroke="#0f172a" stroke-width="3"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 4. 참치마요 삼각김밥 + 구겨진 영수증
+            4: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(106,42)">' +
+                  '<polygon points="56,4 110,94 2,94" fill="#1f2937" stroke="#94a3b8" stroke-width="2"/>' +
+                  '<polygon points="56,16 96,86 16,86" fill="#09090b"/>' +
+                  '<rect x="34" y="48" width="44" height="22" rx="4" fill="#fbbf24"/>' +
+                '</g>' +
+                '<g transform="translate(340,22)">' +
+                  '<polygon points="10,6 156,0 148,118 4,114" fill="#fefce8" stroke="#cbd5e1" stroke-width="2"/>' +
+                  '<path d="M24 26 L136 22 M22 44 L110 41 M20 62 L134 59 M19 80 L96 78 M18 98 L124 95" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>' +
+                  '<path d="M12 52 L149 48" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6,4"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 5. 제육볶음 도시락 + 생수 500ml + 할인 쿠폰
+            5: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(72,42)">' +
+                  '<rect width="160" height="94" rx="10" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>' +
+                  '<rect x="12" y="12" width="64" height="70" rx="6" fill="#f8fafc"/>' +
+                  '<rect x="84" y="12" width="64" height="32" rx="6" fill="#ef4444"/>' +
+                  '<rect x="84" y="50" width="64" height="32" rx="6" fill="#eab308"/>' +
+                '</g>' +
+                '<g transform="translate(274,30)">' +
+                  '<rect x="14" y="0" width="18" height="12" rx="2" fill="#0284c7"/>' +
+                  '<rect x="6" y="14" width="34" height="94" rx="8" fill="#bae6fd" stroke="#38bdf8" stroke-width="2"/>' +
+                  '<rect x="6" y="46" width="34" height="24" fill="#0284c7"/>' +
+                '</g>' +
+                '<g transform="translate(384,38)">' +
+                  '<rect width="184" height="98" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>' +
+                  '<rect x="16" y="18" width="152" height="26" rx="4" fill="#059669"/>' +
+                  '<rect x="16" y="56" width="110" height="10" rx="3" fill="#64748b"/>' +
+                  '<rect x="16" y="74" width="84" height="10" rx="3" fill="#94a3b8"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 6. 담배 2갑 + 스낵음료 쿠폰
+            6: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(96,34)">' +
+                  '<rect x="0" y="8" width="58" height="96" rx="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>' +
+                  '<rect x="0" y="8" width="58" height="26" rx="4" fill="#1e3a8a"/>' +
+                  '<rect x="8" y="64" width="42" height="28" rx="3" fill="#f59e0b"/>' +
+                  '<rect x="72" y="8" width="58" height="96" rx="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>' +
+                  '<rect x="72" y="8" width="58" height="26" rx="4" fill="#1e3a8a"/>' +
+                  '<rect x="80" y="64" width="42" height="28" rx="3" fill="#f59e0b"/>' +
+                '</g>' +
+                '<g transform="translate(340,36)">' +
+                  '<rect width="200" height="102" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>' +
+                  '<rect x="16" y="16" width="168" height="28" rx="4" fill="#0f172a"/>' +
+                  '<circle cx="44" cy="70" r="14" fill="#fbbf24"/>' +
+                  '<rect x="72" y="58" width="106" height="10" rx="3" fill="#64748b"/>' +
+                  '<rect x="72" y="76" width="82" height="10" rx="3" fill="#94a3b8"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 7. 1+1 탄산수 2병 + 본점 영수증
+            7: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(106,26)">' +
+                  '<rect x="14" y="0" width="16" height="12" rx="2" fill="#0d9488"/>' +
+                  '<rect x="6" y="14" width="32" height="98" rx="8" fill="#5eead4" stroke="#14b8a6" stroke-width="2"/>' +
+                  '<rect x="6" y="48" width="32" height="24" fill="#0f766e"/>' +
+                  '<rect x="68" y="0" width="16" height="12" rx="2" fill="#0d9488"/>' +
+                  '<rect x="60" y="14" width="32" height="98" rx="8" fill="#5eead4" stroke="#14b8a6" stroke-width="2"/>' +
+                  '<rect x="60" y="48" width="32" height="24" fill="#0f766e"/>' +
+                  '<rect x="26" y="0" width="46" height="20" rx="10" fill="#f59e0b"/>' +
+                  '<text x="49" y="14" fill="#0f172a" font-size="11" font-weight="bold" font-family="sans-serif" text-anchor="middle">1+1</text>' +
+                '</g>' +
+                '<g transform="translate(342,24)">' +
+                  '<rect width="168" height="114" rx="4" fill="#fffdf7" stroke="#cbd5e1" stroke-width="2"/>' +
+                  '<path d="M20 24 H148 M20 44 H116 M20 64 H142 M20 84 H104" stroke="#334155" stroke-width="3" stroke-linecap="round"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 8. 담배 1보루 + 신분증 가린 손
+            8: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(68,54)">' +
+                  '<rect width="220" height="82" rx="6" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>' +
+                  '<rect x="0" y="0" width="220" height="24" rx="5" fill="#1e293b"/>' +
+                  '<rect x="18" y="40" width="184" height="28" rx="4" fill="#f59e0b"/>' +
+                '</g>' +
+                '<g transform="translate(362,36)">' +
+                  '<rect width="184" height="104" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>' +
+                  '<rect x="14" y="24" width="44" height="56" rx="4" fill="#334155"/>' +
+                  '<rect x="70" y="26" width="88" height="10" rx="3" fill="#64748b"/>' +
+                  '<rect x="70" y="46" width="76" height="10" rx="3" fill="#94a3b8"/>' +
+                  '<rect x="92" y="62" width="76" height="22" rx="11" fill="#eab38f" stroke="#b45309" stroke-width="1.5"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 9. 아이스 아메리카노 + 갤러리 스크린샷 쿠폰
+            9: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(110,24)">' +
+                  '<rect x="40" y="0" width="6" height="30" fill="#38bdf8" transform="rotate(10 40 20)"/>' +
+                  '<ellipse cx="44" cy="28" rx="34" ry="8" fill="#cbd5e1"/>' +
+                  '<polygon points="12,30 76,30 66,114 22,114" fill="#78350f" stroke="#e2e8f0" stroke-width="2"/>' +
+                '</g>' +
+                '<g transform="translate(312,24)">' +
+                  '<rect width="218" height="118" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>' +
+                  '<rect x="12" y="12" width="194" height="20" rx="3" fill="#334155"/>' +
+                  '<text x="22" y="26" fill="#fde68a" font-size="11" font-family="sans-serif">GALLERY · IMG_2048.PNG</text>' +
+                  '<rect x="18" y="40" width="182" height="66" rx="4" fill="#f8fafc"/>' +
+                  '<path d="M36 52 V92 M46 52 V92 M58 52 V92 M72 52 V92 M88 52 V92 M102 52 V92 M118 52 V92 M134 52 V92 M152 52 V92 M168 52 V92" stroke="#0f172a" stroke-width="3"/>' +
+                '</g>' +
+              '</svg>'
+            ),
+            // 10. 생필품 세트 + 14,500원 영수증
+            10: svgToDataUri(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180">' +
+                '<rect width="640" height="180" fill="#0f172a"/>' +
+                '<rect x="0" y="138" width="640" height="42" fill="#1e293b"/>' +
+                '<g transform="translate(88,36)">' +
+                  '<rect width="144" height="100" rx="8" fill="#334155" stroke="#94a3b8" stroke-width="2"/>' +
+                  '<rect x="18" y="20" width="44" height="62" rx="5" fill="#fbbf24"/>' +
+                  '<rect x="74" y="20" width="52" height="28" rx="4" fill="#38bdf8"/>' +
+                  '<rect x="74" y="54" width="52" height="28" rx="4" fill="#f8fafc"/>' +
+                '</g>' +
+                '<g transform="translate(342,24)">' +
+                  '<rect width="176" height="114" rx="4" fill="#fffdf7" stroke="#cbd5e1" stroke-width="2"/>' +
+                  '<path d="M20 24 H156 M20 44 H122 M20 64 H146" stroke="#334155" stroke-width="3" stroke-linecap="round"/>' +
+                  '<text x="88" y="96" fill="#dc2626" font-size="14" font-weight="bold" font-family="monospace" text-anchor="middle">14,500원</text>' +
+                '</g>' +
+              '</svg>'
+            )
+          }
+        };
+
+        var START_WAGE = 10030;
+        var WAGE_UP = 500;
+        var WAGE_DOWN = 500;
+        var MIN_WAGE = 8000;
+        var FINE_PENALTY = 300;
+        var CUSTOMER_TIME_LIMIT = 25;
+        var STORAGE_KEY_BEST_WAGE = "midnight_store_best_wage_v1";
+        var STORAGE_KEY_MUTED = "midnight_store_muted_v1";
+
+        var BASE_RULES = [
+          "1. 주류·담배는 2007년 이전 출생(만 19세 이상)만 판매",
+          "2. 주민등록증은 만 17세 이후 발급분만 유효",
+          "3. 쿠폰은 유효기간·품목·사용 시간 일치 확인",
+          "4. 환불은 본점 영수증 · 7일 이내만 가능"
+        ];
+
+        var DAY_CONFIG = {
+          1: {
+            title: "Day 1",
+            customerIds: [1, 2, 3],
+            newRule: "",
+            nextDayHint:
+              "[Day 2 추가 규칙 예고] 모바일 쿠폰은 실시간 앱 화면만 인정되며, 사진첩 캡처 이미지는 사용할 수 없습니다."
+          },
+          2: {
+            title: "Day 2",
+            customerIds: [4, 5, 9],
+            newRule: "5. [Day 2 신규] 모바일 쿠폰은 실시간 앱 화면만 인정 (캡처 이미지 불가)",
+            nextDayHint:
+              "[Day 3 추가 규칙 예고] 1만원 이상 고액 환불 및 3만원 이상 현금 결제는 야간 알바 단독으로 승인할 수 없습니다."
+          },
+          3: {
+            title: "Day 3",
+            customerIds: [6, 7, 8, 10],
+            newRule: "6. [Day 3 신규] 1만원 이상 고액 환불·3만원 이상 현금결제는 단독 승인 불가",
+            nextDayHint: ""
+          }
+        };
+
+        var CUSTOMERS_BY_ID = {
+          1: {
+            id: 1,
+            time: "02:15",
+            name: "박민수",
+            initial: "박",
+            note: "검은 후드티를 깊게 눌러쓰고 시선을 피하며 빠르게 계산하려 함.",
+            speech: "새벽이라 출출해서 그런데 맥주 4캔이랑 컵라면 하나만 계산해 주세요.",
+            categoryLabel: "신분증 확인",
+            goods: [
+              { name: "캔맥주 500ml x 4", detail: "주류 (성인 인증 필수)" },
+              { name: "매운 컵라면 x 1", detail: "일반 식품" }
+            ],
+            docType: "id",
+            docTitle: "주민등록증",
+            docSubMeta: "성인 여부 및 발급 정보 대조",
+            doc: {
+              cardName: "주민등록증",
+              holder: "박민수",
+              birth: "2009년 05월 14일",
+              issued: "2025년 03월 10일",
+              issuer: "서울특별시 관악구청장",
+              extraLabel: "특이사항",
+              extraValue: "해당 없음"
+            },
+            shouldApprove: false,
+            reason:
+              "2009년 5월생은 오늘(2026-12-04) 기준 만 17세 미성년자입니다. 2007년 이전 출생자만 주류 구매가 가능하므로 거절해야 합니다."
+          },
+          2: {
+            id: 2,
+            time: "02:24",
+            name: "이서연",
+            initial: "이",
+            note: "단정한 코트 차림의 직장인. 가방에서 면허증을 바로 꺼내 제시함.",
+            speech: "퇴근길에 와인 한 병이랑 슬라이스 치즈 살게요. 신분증 확인해 주세요.",
+            categoryLabel: "신분증 확인",
+            goods: [
+              { name: "레드와인 750ml x 1", detail: "주류 (성인 인증 필수)" },
+              { name: "모짜렐라 치즈 x 1", detail: "일반 식품" }
+            ],
+            docType: "id",
+            docTitle: "자동차운전면허증",
+            docSubMeta: "성인 여부 및 적성검사 기간 대조",
+            doc: {
+              cardName: "자동차운전면허증 (2종 보통)",
+              holder: "이서연",
+              birth: "1996년 11월 02일",
+              issued: "2024년 01월 15일",
+              issuer: "서울특별시경찰청장",
+              extraLabel: "적성검사 기간",
+              extraValue: "2024.01.01 ~ 2034.12.31"
+            },
+            shouldApprove: true,
+            reason:
+              "1996년생 성인(만 30세)이며 운전면허증의 적성검사 유효기간(2034년까지)도 정상입니다."
+          },
+          3: {
+            id: 3,
+            time: "02:38",
+            name: "김태호",
+            initial: "김",
+            note: "휴대폰 화면 밝기를 낮춘 상태로 바코드를 급하게 내밀며 재촉함.",
+            speech: "졸려 죽겠는데 이 모바일 쿠폰으로 아이스 아메리카노 한 잔만 빨리 바꿔 주세요.",
+            categoryLabel: "쿠폰 사용",
+            goods: [{ name: "아이스 아메리카노(L) x 1", detail: "모바일 기프티콘 교환" }],
+            docType: "coupon",
+            docTitle: "모바일 상품교환권",
+            docSubMeta: "유효기간 및 사용 조건 대조",
+            doc: {
+              benefit: "아이스 아메리카노(L) 1잔 교환권",
+              scope: "전국 24시 편의점 전 지점 사용 가능",
+              code: "8492-1104-3920",
+              validUntil: "2026년 11월 30일",
+              hours: "24시간 사용 가능",
+              excluded: "현금 환불 불가"
+            },
+            shouldApprove: false,
+            reason:
+              "쿠폰 유효기간이 2026년 11월 30일까지입니다. 오늘 날짜(2026-12-04) 기준으로 이미 만료된 쿠폰입니다."
+          },
+          4: {
+            id: 4,
+            time: "02:50",
+            name: "정하은",
+            initial: "정",
+            note: "구겨진 종이 영수증을 카운터에 내려놓으며 바로 환불해 달라고 요구함.",
+            speech: "삼각김밥 상태가 이상해서 환불받으려고 왔어요. 카드 취소해 주세요.",
+            categoryLabel: "영수증 환불",
+            goods: [{ name: "참치마요 삼각김밥 x 1", detail: "환불 요청 상품" }],
+            docType: "receipt",
+            docTitle: "종이 영수증",
+            docSubMeta: "매장명 및 환불 기한 대조",
+            doc: {
+              storeName: "24시 심야편의점 강남역점",
+              paidAt: "2026-11-21 14:20",
+              items: [{ name: "참치마요 삼각김밥", qty: "1", price: "1,500원" }],
+              total: "1,500원",
+              method: "신용카드 (일시불)",
+              note: "교환/환불은 구매 매장 7일 이내 영수증 지참"
+            },
+            shouldApprove: false,
+            reason:
+              "우리 매장(본점)이 아닌 '강남역점' 영수증이며, 결제일(2026-11-21)로부터 환불 가능 기한인 7일도 지났습니다."
+          },
+          5: {
+            id: 5,
+            time: "03:05",
+            name: "최준혁",
+            initial: "최",
+            note: "야간 작업복 차림. 쿠폰 유의사항 화면까지 직접 띄워서 보여줌.",
+            speech: "도시락이랑 생수 계산할 건데, 이 1,000원 할인 쿠폰 쓸 수 있나요?",
+            categoryLabel: "쿠폰 사용",
+            goods: [
+              { name: "제육볶음 도시락 x 1", detail: "5,200원" },
+              { name: "생수 500ml x 1", detail: "1,000원 (합계 6,200원)" }
+            ],
+            docType: "coupon",
+            docTitle: "멤버십 할인 쿠폰",
+            docSubMeta: "유효기간 및 제외 품목 대조",
+            doc: {
+              benefit: "전 품목 1,000원 즉시 할인",
+              scope: "5,000원 이상 결제 시 적용",
+              code: "3109-7742-1180",
+              validUntil: "2026년 12월 31일",
+              hours: "24시간 사용 가능",
+              excluded: "주류·담배·종량제봉투 제외"
+            },
+            shouldApprove: true,
+            reason:
+              "유효기간 내 쿠폰이며 5,000원 이상(6,200원) 일반 식품 결제라 할인 조건을 모두 충족합니다."
+          },
+          6: {
+            id: 6,
+            time: "03:19",
+            name: "오지훈",
+            initial: "오",
+            note: "유의사항은 보지 말고 바코드만 찍어보라며 목소리를 높임.",
+            speech: "담배 두 갑 주세요. 이 2,000원 할인 쿠폰 써서 결제할게요.",
+            categoryLabel: "쿠폰 사용",
+            goods: [{ name: "국산 담배 x 2갑", detail: "9,000원 (담배류)" }],
+            docType: "coupon",
+            docTitle: "스낵·음료 할인 쿠폰",
+            docSubMeta: "적용 품목 및 사용 시간 대조",
+            doc: {
+              benefit: "스낵·음료 전용 2,000원 할인",
+              scope: "스낵 또는 음료 4,000원 이상 구매 시",
+              code: "5520-9012-4471",
+              validUntil: "2026년 12월 20일",
+              hours: "06:00 ~ 22:00 사용 가능",
+              excluded: "담배·주류·서비스 상품 적용 불가"
+            },
+            shouldApprove: false,
+            reason:
+              "스낵·음료 전용 쿠폰으로 담배에는 사용할 수 없으며, 사용 가능 시간(06:00~22:00)도 심야 시각(03:19)과 맞지 않습니다."
+          },
+          7: {
+            id: 7,
+            time: "03:34",
+            name: "한유진",
+            initial: "한",
+            note: "방금 결제한 상품 2병과 영수증을 들고 다시 들어와 정중히 문의함.",
+            speech: "방금 1+1 탄산수 두 개 계산했는데 할인 적용이 빠진 것 같아요. 확인 부탁드려요.",
+            categoryLabel: "영수증 환불",
+            goods: [{ name: "스파클링 워터(1+1 행사) x 2", detail: "정상가 1,600원 / 개" }],
+            docType: "receipt",
+            docTitle: "종이 영수증",
+            docSubMeta: "매장명·결제시각·금액 대조",
+            doc: {
+              storeName: "24시 심야편의점 본점",
+              paidAt: "2026-12-04 03:28",
+              items: [{ name: "스파클링 워터(1+1 행사품) x 2", qty: "2", price: "3,200원" }],
+              total: "3,200원 (행사할인 0원)",
+              method: "체크카드",
+              note: "행사 누락 시 당일 본점 차액 환불 가능"
+            },
+            shouldApprove: true,
+            reason:
+              "당일 본점 영수증이 맞으며, 1+1 행사 상품이 2개 정가(3,200원)로 잘못 결제되었으므로 차액 환불(1,600원 정정) 승인이 맞습니다."
+          },
+          8: {
+            id: 8,
+            time: "03:48",
+            name: "강도윤",
+            initial: "강",
+            note: "신분증을 빠르게 뒤집어 보여주려 하며 발급일자 부분을 손가락으로 가림.",
+            speech: "담배 한 보루만 주세요. 여기 제 주민등록증 바로 확인하시면 돼요.",
+            categoryLabel: "신분증 확인",
+            goods: [{ name: "국산 담배 1보루 (10갑)", detail: "담배류 (성인 인증 필수)" }],
+            docType: "id",
+            docTitle: "주민등록증",
+            docSubMeta: "출생연도와 발급일자 논리 대조",
+            doc: {
+              cardName: "주민등록증",
+              holder: "강도윤",
+              birth: "2004년 08월 19일",
+              issued: "2016년 04월 12일",
+              issuer: "서울특별시 마포구청장",
+              extraLabel: "특이사항",
+              extraValue: "해당 없음"
+            },
+            shouldApprove: false,
+            reason:
+              "2004년 8월생은 2016년 4월 당시 만 11세입니다. 주민등록증은 만 17세 이후에 발급되므로 날짜 모순이 있는 위조 신분증입니다."
+          },
+          9: {
+            id: 9,
+            time: "03:12",
+            name: "서민지",
+            initial: "서",
+            note: "휴대폰 사진첩(갤러리)에서 저장해 둔 캡처 이미지를 확대해 보여줌.",
+            speech: "아이스 아메리카노 교환권인데 앱이 느려서 아까 캡처해 온 사진으로 찍어주세요.",
+            categoryLabel: "쿠폰 사용",
+            goods: [{ name: "아이스 아메리카노(L) x 1", detail: "모바일 기프티콘 교환" }],
+            docType: "coupon",
+            docTitle: "모바일 상품교환권 (캡처본)",
+            docSubMeta: "제시 방식 및 유효기간 대조",
+            doc: {
+              benefit: "아이스 아메리카노(L) 1잔 교환권",
+              scope: "제시 형태: 사진첩 스크린샷(PNG 캡처)",
+              code: "7712-4091-8834",
+              validUntil: "2026년 12월 25일",
+              hours: "24시간 사용 가능",
+              excluded: "실시간 앱 화면만 인정 · 캡처본 사용 불가"
+            },
+            shouldApprove: false,
+            reason:
+              "유효기간 내 쿠폰이지만 사진첩 캡처 이미지입니다. Day 2 추가 규칙에 따라 실시간 앱 화면이 아닌 캡처본은 거절해야 합니다."
+          },
+          10: {
+            id: 10,
+            time: "03:55",
+            name: "윤성호",
+            initial: "윤",
+            note: "큰 쇼핑백을 카운터에 올리며 당일 영수증이니 즉시 전액 환불해 달라고 함.",
+            speech: "방금 여기서 14,500원어치 생활용품 샀는데 필요 없어져서요. 바로 카드 취소해 주세요.",
+            categoryLabel: "영수증 환불",
+            goods: [{ name: "충전기·건전지·생필품 세트", detail: "환불 요청 (14,500원)" }],
+            docType: "receipt",
+            docTitle: "종이 영수증",
+            docSubMeta: "매장명·결제시각·금액 기준 대조",
+            doc: {
+              storeName: "24시 심야편의점 본점",
+              paidAt: "2026-12-04 03:10",
+              items: [{ name: "충전기·건전지 외 생필품", qty: "3", price: "14,500원" }],
+              total: "14,500원",
+              method: "신용카드 (일시불)",
+              note: "1만원 이상 고액 환불은 점장 승인 필요"
+            },
+            shouldApprove: false,
+            reason:
+              "당일 본점 영수증이지만 합계 금액(14,500원)이 1만원 이상입니다. Day 3 추가 규칙에 따라 고액 환불은 야간 단독 승인이 불가하므로 거절(점장 안내)해야 합니다."
+          }
+        };
+
+        var state = {
+          day: 1,
+          dayIndex: 0,
+          wage: START_WAGE,
+          fine: 0,
+          dayStats: {
+            1: { correct: 0, total: 3 },
+            2: { correct: 0, total: 3 },
+            3: { correct: 0, total: 4 }
+          },
+          answered: false,
+          timeLeft: CUSTOMER_TIME_LIMIT,
+          timerId: null,
+          glowTimerId: null,
+          history: [],
+          bestWage: loadBestWage(),
+          muted: loadMuted()
+        };
+
+        var audioCtx = null;
+
+        var el = {
+          edgeGlow: document.getElementById("edgeGlow"),
+          hudDay: document.getElementById("hudDay"),
+          hudTime: document.getElementById("hudTime"),
+          hudProgress: document.getElementById("hudProgress"),
+          hudWage: document.getElementById("hudWage"),
+          hudFine: document.getElementById("hudFine"),
+          hudBest: document.getElementById("hudBest"),
+          btnMute: document.getElementById("btnMute"),
+          btnTopReset: document.getElementById("btnTopReset"),
+          rulesContent: document.getElementById("rulesContent"),
+          timerText: document.getElementById("timerText"),
+          timerFill: document.getElementById("timerFill"),
+          playView: document.getElementById("playView"),
+          summaryView: document.getElementById("summaryView"),
+          customerHeading: document.getElementById("customerHeading"),
+          customerCategory: document.getElementById("customerCategory"),
+          customerAssetSlot: document.getElementById("customerAssetSlot"),
+          customerName: document.getElementById("customerName"),
+          customerNote: document.getElementById("customerNote"),
+          customerSpeech: document.getElementById("customerSpeech"),
+          goodsList: document.getElementById("goodsList"),
+          docTitle: document.getElementById("docTitle"),
+          docSubMeta: document.getElementById("docSubMeta"),
+          docCard: document.getElementById("docCard"),
+          btnApprove: document.getElementById("btnApprove"),
+          btnReject: document.getElementById("btnReject"),
+          verdictBox: document.getElementById("verdictBox"),
+          verdictStatus: document.getElementById("verdictStatus"),
+          verdictDelta: document.getElementById("verdictDelta"),
+          verdictReason: document.getElementById("verdictReason"),
+          btnNext: document.getElementById("btnNext"),
+          zoomModal: document.getElementById("zoomModal"),
+          zoomTitle: document.getElementById("zoomTitle"),
+          zoomTimerText: document.getElementById("zoomTimerText"),
+          zoomDocContainer: document.getElementById("zoomDocContainer"),
+          btnCloseZoom: document.getElementById("btnCloseZoom"),
+          summaryTitle: document.getElementById("summaryTitle"),
+          summaryComment: document.getElementById("summaryComment"),
+          summaryBreakdown: document.getElementById("summaryBreakdown"),
+          sumFinalWage: document.getElementById("sumFinalWage"),
+          sumTotalFine: document.getElementById("sumTotalFine"),
+          sumNetPay: document.getElementById("sumNetPay"),
+          sumAccuracyLabel: document.getElementById("sumAccuracyLabel"),
+          sumAccuracy: document.getElementById("sumAccuracy"),
+          nextRuleBanner: document.getElementById("nextRuleBanner"),
+          summaryTableBody: document.getElementById("summaryTableBody"),
+          sumBestNotice: document.getElementById("sumBestNotice"),
+          btnSummaryAction: document.getElementById("btnSummaryAction")
+        };
+
+        function loadBestWage() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY_BEST_WAGE);
+            var parsed = raw ? parseInt(raw, 10) : START_WAGE;
+            return isNaN(parsed) || parsed < START_WAGE ? START_WAGE : parsed;
+          } catch (_e) {
+            return START_WAGE;
+          }
+        }
+
+        function saveBestWage(wage) {
+          try {
+            if (wage > state.bestWage) {
+              state.bestWage = wage;
+              localStorage.setItem(STORAGE_KEY_BEST_WAGE, String(wage));
+            }
+          } catch (_e) {
+            /* ignore */
+          }
+        }
+
+        function loadMuted() {
+          try {
+            return localStorage.getItem(STORAGE_KEY_MUTED) === "1";
+          } catch (_e) {
+            return false;
+          }
+        }
+
+        function saveMuted(muted) {
+          try {
+            localStorage.setItem(STORAGE_KEY_MUTED, muted ? "1" : "0");
+          } catch (_e) {
+            /* ignore */
+          }
+        }
+
+        function updateMuteButton() {
+          el.btnMute.textContent = state.muted ? "음소거됨" : "효과음 켜짐";
+          el.btnMute.setAttribute("aria-pressed", state.muted ? "true" : "false");
+        }
+
+        function ensureAudioContext() {
+          if (state.muted) return null;
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) {
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(function () {});
+          }
+          return audioCtx;
+        }
+
+        function playTone(freq, startOffset, duration, type, volume) {
+          var ctx = ensureAudioContext();
+          if (!ctx) return;
+          var now = ctx.currentTime + startOffset;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        function playSoundEffect(isCorrect) {
+          if (state.muted) return;
+          try {
+            if (isCorrect) {
+              playTone(587.33, 0, 0.11, "triangle", 0.12);
+              playTone(880.0, 0.08, 0.16, "triangle", 0.12);
+            } else {
+              playTone(210, 0, 0.12, "sawtooth", 0.08);
+              playTone(155, 0.11, 0.18, "sawtooth", 0.09);
+            }
+          } catch (_e) {
+            /* ignore audio errors */
+          }
+        }
+
+        function triggerEdgeGlow(isCorrect) {
+          if (state.glowTimerId !== null) {
+            clearTimeout(state.glowTimerId);
+            state.glowTimerId = null;
+          }
+          el.edgeGlow.classList.remove("glow-correct", "glow-wrong");
+          void el.edgeGlow.offsetWidth;
+          el.edgeGlow.classList.add(isCorrect ? "glow-correct" : "glow-wrong");
+
+          state.glowTimerId = setTimeout(function () {
+            el.edgeGlow.classList.remove("glow-correct", "glow-wrong");
+            state.glowTimerId = null;
+          }, 560);
+        }
+
+        function formatWon(amount) {
+          return amount.toLocaleString("ko-KR") + "원";
+        }
+
+        function formatFine(amount) {
+          return amount > 0 ? "-" + formatWon(amount) : formatWon(0);
+        }
+
+        function escapeHtml(text) {
+          return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function getDayCustomerIds(day) {
+          return DAY_CONFIG[day] ? DAY_CONFIG[day].customerIds : [];
+        }
+
+        function getCurrentCustomer() {
+          var ids = getDayCustomerIds(state.day);
+          var id = ids[state.dayIndex];
+          return CUSTOMERS_BY_ID[id];
+        }
+
+        function getAssetPath(group, id) {
+          if (!ASSETS[group]) return "";
+          var value = ASSETS[group][id];
+          return typeof value === "string" ? value.trim() : "";
+        }
+
+        function createDarkFallback(titleText, captionText) {
+          var box = document.createElement("div");
+          box.className = "dark-fallback";
+
+          var main = document.createElement("div");
+          main.className = "dark-fallback-initial";
+          main.textContent = titleText;
+
+          var sub = document.createElement("div");
+          sub.className = "dark-fallback-caption";
+          sub.textContent = captionText;
+
+          box.appendChild(main);
+          box.appendChild(sub);
+          return box;
+        }
+
+        function renderImageOrDarkCard(container, src, altText, fallbackTitle, fallbackCaption) {
+          container.innerHTML = "";
+          if (!src) {
+            container.appendChild(createDarkFallback(fallbackTitle, fallbackCaption));
+            return;
+          }
+
+          var img = document.createElement("img");
+          img.src = src;
+          img.alt = altText;
+          img.referrerPolicy = "no-referrer";
+          img.addEventListener("error", function () {
+            container.innerHTML = "";
+            container.appendChild(createDarkFallback(fallbackTitle, fallbackCaption));
+          });
+          container.appendChild(img);
+        }
+
+        function renderRulesBar() {
+          var rules = BASE_RULES.slice();
+          for (var d = 2; d <= state.day; d++) {
+            if (DAY_CONFIG[d] && DAY_CONFIG[d].newRule) {
+              rules.push(DAY_CONFIG[d].newRule);
+            }
+          }
+
+          var html = '<span class="rules-title">오늘의 근무 규칙</span>';
+          rules.forEach(function (ruleText, idx) {
+            var isTodayNew = state.day > 1 && idx === rules.length - 1;
+            html +=
+              '<span class="rule-item' +
+              (isTodayNew ? " is-new" : "") +
+              '">' +
+              escapeHtml(ruleText) +
+              "</span>";
+            if (idx < rules.length - 1) {
+              html += '<span class="sep">·</span>';
+            }
+          });
+          el.rulesContent.innerHTML = html;
+        }
+
+        function buildDocumentMarkup(customer, isZoomed) {
+          var d = customer.doc;
+          var docImgSrc = getAssetPath("documents", customer.id);
+          var docMediaHtml = docImgSrc
+            ? '<div class="doc-custom-media" data-doc-media="1"></div>'
+            : "";
+
+          var footerHint = isZoomed
+            ? ""
+            : '<div class="doc-zoom-hint">서류를 눌러 확대 보기</div>';
+
+          if (customer.docType === "id") {
+            return (
+              '<div class="doc-top">' +
+              '<h3 class="doc-heading">' +
+              escapeHtml(d.cardName) +
+              "</h3>" +
+              '<span class="doc-sub">신분 확인 서류</span>' +
+              "</div>" +
+              docMediaHtml +
+              '<div class="id-layout">' +
+              '<div class="id-photo-box" data-id-photo="1"></div>' +
+              '<div class="doc-fields">' +
+              '<span class="doc-key">성명</span><span class="doc-val">' +
+              escapeHtml(d.holder) +
+              "</span>" +
+              '<span class="doc-key">생년월일</span><span class="doc-val mono">' +
+              escapeHtml(d.birth) +
+              "</span>" +
+              '<span class="doc-key">발급일자</span><span class="doc-val mono">' +
+              escapeHtml(d.issued) +
+              "</span>" +
+              '<span class="doc-key">발급기관</span><span class="doc-val">' +
+              escapeHtml(d.issuer) +
+              "</span>" +
+              '<span class="doc-key">' +
+              escapeHtml(d.extraLabel) +
+              '</span><span class="doc-val mono">' +
+              escapeHtml(d.extraValue) +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              footerHint
+            );
+          }
+
+          if (customer.docType === "coupon") {
+            return (
+              '<div class="doc-top">' +
+              '<h3 class="doc-heading">' +
+              escapeHtml(customer.docTitle) +
+              "</h3>" +
+              '<span class="doc-sub mono">' +
+              escapeHtml(d.code) +
+              "</span>" +
+              "</div>" +
+              docMediaHtml +
+              '<div class="coupon-banner">' +
+              '<p class="coupon-benefit">' +
+              escapeHtml(d.benefit) +
+              "</p>" +
+              '<p class="coupon-scope">' +
+              escapeHtml(d.scope) +
+              "</p>" +
+              "</div>" +
+              '<div class="doc-fields">' +
+              '<span class="doc-key">유효기간</span><span class="doc-val mono">' +
+              escapeHtml(d.validUntil) +
+              "</span>" +
+              '<span class="doc-key">사용 시간</span><span class="doc-val mono">' +
+              escapeHtml(d.hours) +
+              "</span>" +
+              '<span class="doc-key">제외 및 유의</span><span class="doc-val">' +
+              escapeHtml(d.excluded) +
+              "</span>" +
+              "</div>" +
+              '<div class="barcode-strip" aria-hidden="true"></div>' +
+              footerHint
+            );
+          }
+
+          var itemsHtml = d.items
+            .map(function (item) {
+              return (
+                '<div class="receipt-row">' +
+                "<span>" +
+                escapeHtml(item.name) +
+                " (" +
+                escapeHtml(item.qty) +
+                "개)</span>" +
+                '<span class="mono">' +
+                escapeHtml(item.price) +
+                "</span>" +
+                "</div>"
+              );
+            })
+            .join("");
+
+          return (
+            '<div class="doc-top">' +
+            '<h3 class="doc-heading">' +
+            escapeHtml(d.storeName) +
+            "</h3>" +
+            '<span class="doc-sub">매출전표</span>' +
+            "</div>" +
+            docMediaHtml +
+            '<div class="receipt-lines">' +
+            '<div class="receipt-row"><span>결제일시</span><span class="mono">' +
+            escapeHtml(d.paidAt) +
+            "</span></div>" +
+            '<hr class="receipt-divider" />' +
+            itemsHtml +
+            '<hr class="receipt-divider" />' +
+            '<div class="receipt-row"><strong>합계 금액</strong><strong class="mono">' +
+            escapeHtml(d.total) +
+            "</strong></div>" +
+            '<div class="receipt-row"><span>결제수단</span><span>' +
+            escapeHtml(d.method) +
+            "</span></div>" +
+            '<div class="receipt-row"><span>안내</span><span>' +
+            escapeHtml(d.note) +
+            "</span></div>" +
+            "</div>" +
+            footerHint
+          );
+        }
+
+        function hydrateDocumentImages(targetCard, customer) {
+          var docMediaSlot = targetCard.querySelector('[data-doc-media="1"]');
+          if (docMediaSlot) {
+            renderImageOrDarkCard(
+              docMediaSlot,
+              getAssetPath("documents", customer.id),
+              customer.docTitle + " 이미지",
+              customer.docTitle,
+              "이미지 로드 실패"
+            );
+          }
+
+          var idPhotoSlot = targetCard.querySelector('[data-id-photo="1"]');
+          if (idPhotoSlot) {
+            renderImageOrDarkCard(
+              idPhotoSlot,
+              getAssetPath("customers", customer.id),
+              customer.name + " 증명사진",
+              customer.initial,
+              "증명사진 없음"
+            );
+          }
+        }
+
+        function renderDocumentInto(targetCard, customer, isZoomed) {
+          targetCard.className =
+            "doc-card type-" + customer.docType + (isZoomed ? " doc-zoomed" : "");
+          targetCard.innerHTML = buildDocumentMarkup(customer, isZoomed);
+          hydrateDocumentImages(targetCard, customer);
+        }
+
+        function updateTimerUi() {
+          var ratio = Math.max(0, state.timeLeft / CUSTOMER_TIME_LIMIT);
+          var isUrgent = state.timeLeft <= 7 && !state.answered;
+
+          el.timerText.textContent = state.timeLeft + "초";
+          el.zoomTimerText.textContent = state.answered ? "판정 완료" : state.timeLeft + "초";
+
+          el.timerText.classList.toggle("urgent", isUrgent);
+          el.timerFill.classList.toggle("urgent", isUrgent);
+          el.timerFill.style.transform = "scaleX(" + ratio + ")";
+        }
+
+        function stopTimer() {
+          if (state.timerId !== null) {
+            clearInterval(state.timerId);
+            state.timerId = null;
+          }
+        }
+
+        function startTimer() {
+          stopTimer();
+          state.timeLeft = CUSTOMER_TIME_LIMIT;
+          updateTimerUi();
+
+          state.timerId = setInterval(function () {
+            if (state.answered) {
+              stopTimer();
+              return;
+            }
+            state.timeLeft -= 1;
+            if (state.timeLeft <= 0) {
+              state.timeLeft = 0;
+              updateTimerUi();
+              handleTimeout();
+            } else {
+              updateTimerUi();
+            }
+          }, 1000);
+        }
+
+        function openZoomModal() {
+          var customer = getCurrentCustomer();
+          if (!customer) return;
+
+          el.zoomTitle.textContent = customer.name + " · " + customer.docTitle + " 확대 보기";
+          var zoomedCard = document.createElement("div");
+          renderDocumentInto(zoomedCard, customer, true);
+
+          el.zoomDocContainer.innerHTML = "";
+          el.zoomDocContainer.appendChild(zoomedCard);
+          el.zoomModal.classList.remove("hidden");
+        }
+
+        function closeZoomModal() {
+          el.zoomModal.classList.add("hidden");
+          el.zoomDocContainer.innerHTML = "";
+        }
+
+        function updateHud(currentCustomer) {
+          var dayIds = getDayCustomerIds(state.day);
+          el.hudDay.textContent = "Day " + state.day;
+          el.hudTime.textContent = currentCustomer ? currentCustomer.time : "04:00";
+          el.hudProgress.textContent =
+            Math.min(state.dayIndex + 1, dayIds.length) + " / " + dayIds.length;
+          el.hudWage.textContent = formatWon(state.wage);
+          el.hudFine.textContent = formatFine(state.fine);
+          el.hudBest.textContent = formatWon(state.bestWage);
+        }
+
+        function renderCustomer() {
+          var customer = getCurrentCustomer();
+          var dayIds = getDayCustomerIds(state.day);
+          state.answered = false;
+          closeZoomModal();
+
+          el.playView.classList.remove("hidden");
+          el.summaryView.classList.add("hidden");
+
+          renderRulesBar();
+          updateHud(customer);
+
+          el.customerHeading.textContent = "Day " + state.day + " · " + (state.dayIndex + 1) + "번 손님";
+          el.customerCategory.textContent = "응대 유형: " + customer.categoryLabel;
+
+          renderImageOrDarkCard(
+            el.customerAssetSlot,
+            getAssetPath("customers", customer.id),
+            customer.name + " 손님",
+            customer.initial,
+            "손님 이미지 없음"
+          );
+
+          el.customerName.textContent = customer.name;
+          el.customerNote.textContent = customer.note;
+          el.customerSpeech.textContent = '"' + customer.speech + '"';
+
+          el.goodsList.innerHTML = customer.goods
+            .map(function (g) {
+              return (
+                '<div class="goods-row">' +
+                '<span class="goods-name">' +
+                escapeHtml(g.name) +
+                "</span>" +
+                '<span class="goods-detail">' +
+                escapeHtml(g.detail) +
+                "</span>" +
+                "</div>"
+              );
+            })
+            .join("");
+
+          el.docTitle.textContent = customer.docTitle;
+          el.docSubMeta.textContent = customer.docSubMeta;
+          renderDocumentInto(el.docCard, customer, false);
+
+          el.btnApprove.disabled = false;
+          el.btnReject.disabled = false;
+          el.verdictBox.classList.add("hidden");
+          el.verdictBox.classList.remove("correct", "wrong");
+
+          var isLastInDay = state.dayIndex === dayIds.length - 1;
+          el.btnNext.textContent = isLastInDay
+            ? state.day === 3
+              ? "최종 정산 보기 (Enter)"
+              : "Day " + state.day + " 정산 보기 (Enter)"
+            : "다음 손님 (Enter)";
+
+          startTimer();
+        }
+
+        function applyPenalty(customer, prevWage, statusText, chosenLabel) {
+          state.wage = Math.max(MIN_WAGE, state.wage - WAGE_DOWN);
+          state.fine += FINE_PENALTY;
+          updateHud(customer);
+
+          triggerEdgeGlow(false);
+          playSoundEffect(false);
+
+          el.btnApprove.disabled = true;
+          el.btnReject.disabled = true;
+
+          el.verdictBox.classList.remove("hidden", "correct", "wrong");
+          el.verdictBox.classList.add("wrong");
+
+          el.verdictStatus.textContent = statusText;
+          el.verdictDelta.textContent =
+            "시급 -" + formatWon(prevWage - state.wage) + " · 벌금 -" + formatWon(FINE_PENALTY);
+          el.verdictReason.textContent = customer.reason;
+
+          state.history.push({
+            day: state.day,
+            name: customer.name,
+            docTitle: customer.docTitle,
+            chosenLabel: chosenLabel,
+            isCorrect: false,
+            reason: customer.reason
+          });
+        }
+
+        function handleTimeout() {
+          if (state.answered) return;
+          state.answered = true;
+          stopTimer();
+          closeZoomModal();
+
+          var customer = getCurrentCustomer();
+          var prevWage = state.wage;
+          var expectedLabel = customer.shouldApprove ? "승인" : "거절";
+
+          applyPenalty(
+            customer,
+            prevWage,
+            "시간 초과 · 제한 시간 만료 (정답: " + expectedLabel + ")",
+            "시간 초과"
+          );
+          updateTimerUi();
+        }
+
+        function handleDecision(approveChoice) {
+          if (state.answered) return;
+          state.answered = true;
+          stopTimer();
+          updateTimerUi();
+
+          var customer = getCurrentCustomer();
+          var isCorrect = approveChoice === customer.shouldApprove;
+          var prevWage = state.wage;
+          var chosenLabel = approveChoice ? "승인" : "거절";
+          var expectedLabel = customer.shouldApprove ? "승인" : "거절";
+
+          if (isCorrect) {
+            state.dayStats[state.day].correct += 1;
+            state.wage += WAGE_UP;
+            saveBestWage(state.wage);
+            updateHud(customer);
+
+            triggerEdgeGlow(true);
+            playSoundEffect(true);
+
+            el.btnApprove.disabled = true;
+            el.btnReject.disabled = true;
+
+            el.verdictBox.classList.remove("hidden", "correct", "wrong");
+            el.verdictBox.classList.add("correct");
+
+            el.verdictStatus.textContent = "정답 · [" + chosenLabel + "] 판정 성공";
+            el.verdictDelta.textContent =
+              "시급 +" + formatWon(state.wage - prevWage) + " (현재 " + formatWon(state.wage) + ")";
+            el.verdictReason.textContent = customer.reason;
+
+            state.history.push({
+              day: state.day,
+              name: customer.name,
+              docTitle: customer.docTitle,
+              chosenLabel: chosenLabel,
+              isCorrect: true,
+              reason: customer.reason
+            });
+          } else {
+            applyPenalty(
+              customer,
+              prevWage,
+              "오답 · [" + chosenLabel + "] 선택 (정답: " + expectedLabel + ")",
+              chosenLabel
+            );
+          }
+        }
+
+        function renderSummary() {
+          stopTimer();
+          closeZoomModal();
+          el.playView.classList.add("hidden");
+          el.summaryView.classList.remove("hidden");
+
+          var isFinalDay = state.day === 3;
+          var dayIds = getDayCustomerIds(state.day);
+          el.hudTime.textContent = "04:00";
+          el.hudProgress.textContent = dayIds.length + " / " + dayIds.length;
+
+          var netPay = state.wage - state.fine;
+          el.sumFinalWage.textContent = formatWon(state.wage);
+          el.sumTotalFine.textContent = formatFine(state.fine);
+          el.sumNetPay.textContent = formatWon(netPay);
+
+          var rowsToShow;
+          if (isFinalDay) {
+            var totalAll =
+              state.dayStats[1].total + state.dayStats[2].total + state.dayStats[3].total;
+            var correctAll =
+              state.dayStats[1].correct + state.dayStats[2].correct + state.dayStats[3].correct;
+            var accAll = Math.round((correctAll / totalAll) * 100);
+
+            el.summaryTitle.textContent = "Day 1~3 심야 근무 최종 정산 완료";
+            el.sumAccuracyLabel.textContent = "3일간 전체 정확도";
+            el.sumAccuracy.textContent = correctAll + " / " + totalAll + " (" + accAll + "%)";
+            el.summaryBreakdown.textContent =
+              "Day 1: " +
+              state.dayStats[1].correct +
+              "/" +
+              state.dayStats[1].total +
+              " · Day 2: " +
+              state.dayStats[2].correct +
+              "/" +
+              state.dayStats[2].total +
+              " · Day 3: " +
+              state.dayStats[3].correct +
+              "/" +
+              state.dayStats[3].total;
+
+            if (accAll === 100) {
+              el.summaryComment.textContent =
+                "3일 내내 단 한 건의 오판도 없는 완벽한 심야 에이스 알바생입니다.";
+            } else if (accAll >= 70) {
+              el.summaryComment.textContent =
+                "3일차 심야 근무까지 무사히 마쳤습니다. 추가된 규칙까지 잘 대조했습니다.";
+            } else {
+              el.summaryComment.textContent =
+                "일차별 추가 규칙을 놓친 구간이 있었습니다. 다시 도전해 최고 시급을 노려보세요.";
+            }
+
+            el.nextRuleBanner.classList.add("hidden");
+            el.btnSummaryAction.textContent = "처음부터 다시 근무하기 (Enter)";
+            rowsToShow = state.history;
+          } else {
+            var stat = state.dayStats[state.day];
+            var accDay = Math.round((stat.correct / stat.total) * 100);
+            var nextDay = state.day + 1;
+
+            el.summaryTitle.textContent = "Day " + state.day + " 근무 정산 완료";
+            el.sumAccuracyLabel.textContent = "Day " + state.day + " 정확도";
+            el.sumAccuracy.textContent = stat.correct + " / " + stat.total + " (" + accDay + "%)";
+            el.summaryBreakdown.textContent = "누적 진행: Day " + state.day + " / 3";
+            el.summaryComment.textContent =
+              "오늘 응대한 손님 판정 결과입니다. 내일은 새로운 근무 규칙이 1개 추가됩니다.";
+
+            el.nextRuleBanner.innerHTML =
+              "<strong>내일 안내:</strong> " + escapeHtml(DAY_CONFIG[state.day].nextDayHint);
+            el.nextRuleBanner.classList.remove("hidden");
+            el.btnSummaryAction.textContent = "Day " + nextDay + " 출근하기 (Enter)";
+
+            rowsToShow = state.history.filter(function (item) {
+              return item.day === state.day;
+            });
+          }
+
+          el.sumBestNotice.textContent = "저장된 역대 최고 시급: " + formatWon(state.bestWage);
+
+          el.summaryTableBody.innerHTML = rowsToShow
+            .map(function (item) {
+              return (
+                "<tr>" +
+                '<td class="mono">Day ' +
+                item.day +
+                "</td>" +
+                "<td><strong>" +
+                escapeHtml(item.name) +
+                "</strong></td>" +
+                "<td>" +
+                escapeHtml(item.docTitle) +
+                "</td>" +
+                "<td>" +
+                escapeHtml(item.chosenLabel) +
+                "</td>" +
+                '<td class="' +
+                (item.isCorrect ? "res-ok" : "res-fail") +
+                '">' +
+                (item.isCorrect ? "정답" : "오답") +
+                "</td>" +
+                "<td>" +
+                escapeHtml(item.reason) +
+                "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        }
+
+        function goNext() {
+          if (!state.answered) return;
+          var dayIds = getDayCustomerIds(state.day);
+          if (state.dayIndex < dayIds.length - 1) {
+            state.dayIndex += 1;
+            renderCustomer();
+          } else {
+            renderSummary();
+          }
+        }
+
+        function handleSummaryAction() {
+          if (state.day < 3) {
+            state.day += 1;
+            state.dayIndex = 0;
+            renderCustomer();
+          } else {
+            resetGame();
+          }
+        }
+
+        function resetGame() {
+          stopTimer();
+          closeZoomModal();
+          state.day = 1;
+          state.dayIndex = 0;
+          state.wage = START_WAGE;
+          state.fine = 0;
+          state.dayStats = {
+            1: { correct: 0, total: 3 },
+            2: { correct: 0, total: 3 },
+            3: { correct: 0, total: 4 }
+          };
+          state.answered = false;
+          state.history = [];
+          renderCustomer();
+        }
+
+        el.btnMute.addEventListener("click", function () {
+          state.muted = !state.muted;
+          saveMuted(state.muted);
+          updateMuteButton();
+        });
+
+        el.docCard.addEventListener("click", openZoomModal);
+        el.docCard.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openZoomModal();
+          }
+        });
+
+        el.btnCloseZoom.addEventListener("click", closeZoomModal);
+        el.zoomModal.addEventListener("click", function (event) {
+          if (event.target === el.zoomModal) {
+            closeZoomModal();
+          }
+        });
+
+        el.btnApprove.addEventListener("click", function () {
+          handleDecision(true);
+        });
+
+        el.btnReject.addEventListener("click", function () {
+          handleDecision(false);
+        });
+
+        el.btnNext.addEventListener("click", goNext);
+        el.btnSummaryAction.addEventListener("click", handleSummaryAction);
+        el.btnTopReset.addEventListener("click", resetGame);
+
+        document.addEventListener("keydown", function (event) {
+          if (!el.zoomModal.classList.contains("hidden")) {
+            if (event.key === "Escape") {
+              closeZoomModal();
+            }
+            return;
+          }
+
+          if (!el.summaryView.classList.contains("hidden")) {
+            if (event.key === "Enter") {
+              handleSummaryAction();
+            }
+            return;
+          }
+
+          var key = event.key.toLowerCase();
+          if (!state.answered) {
+            if (key === "a" || key === "1") {
+              handleDecision(true);
+            } else if (key === "d" || key === "2") {
+              handleDecision(false);
+            }
+          } else if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            goNext();
+          }
+        });
+
+        updateMuteButton();
+        renderCustomer();
+      })();
+    </script>
+  </body>
+</html>
